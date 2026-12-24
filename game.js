@@ -73,7 +73,20 @@
       buoys[i].visible = !twin; buoys[i].userData.set(i < cur ? 2 : i === cur && playing ? 1 : 0, 0);
     });
   }
+  // Pełny ekran: przeglądarka pozwala go włączyć tylko po kliknięciu, więc włącza go Start i „Płyniemy dalej”.
+  const root = document.documentElement, fullOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  let wantFull = true;
+  function full() {
+    if (!wantFull || !fullOk() || isFull()) return;
+    try { const p = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen(); p?.catch?.(() => {}); } catch {}
+  }
+  function unfull() { try { const p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen(); p?.catch?.(() => {}); } catch {} }
+  const fullBtn = () => fullOk() ? [isFull() ? ['Wyłącz pełny ekran', () => { wantFull = false; unfull(); go(); }] : ['Włącz pełny ekran', () => { wantFull = true; go(); }]] : [];
+  // klawisz Esc wyłącza pełny ekran, więc od razu robi też przerwę; na dotyku nie, bo tam łatwo o przypadkowy gest
+  for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { keys.clear(); if (!isFull() && wantFull && matchMedia('(pointer: fine)').matches) pause(); });
+
   function start(i, saved) {
+    if (!saved) full();
     lvl = Sim.levels[i]; playing = true; paused = false; time = 0; quiet = 0; said = ''; tack = null; stuck = '';
     boat = Sim.create({ x: lvl.start[0], y: lvl.start[1], h: lvl.start[2] * D, u: 1, autoSheet: !!lvl.auto, windSpeed: winds[wind][1], sheet: .5, wild });
     setMarks(lvl.marks.map(([x, y]) => ({ x, y })));
@@ -95,7 +108,7 @@
     $('panel').hidden = false; $('pbtns').firstChild.focus();
   }
   const trace = done => Track.picture(aerial, marks, boat.windDir + boat.shift, done);
-  const go = () => { $('panel').hidden = true; paused = false; };
+  const go = () => { $('panel').hidden = true; paused = false; full(); };
   const mini = (til, turn) => `<svg viewBox="-60 -62 120 116"><g transform="rotate(${turn})"><path d="M-17-34Q0-42 17-34Q30 0 23 30H-23Q-30 0-17-34Z" fill="#fff" stroke="#12343f" stroke-width="3"/></g><g transform="rotate(${turn}) translate(0,30) rotate(${til})"><path d="M0 0V18" stroke="#c8401f" stroke-width="6"/><path d="M0 0V-28" stroke="#9a5f2a" stroke-width="6" stroke-linecap="round"/><circle cy="-28" r="7" fill="#ffc928" stroke="#12343f" stroke-width="2.5"/></g><path d="M${turn > 0 ? '8-50Q30-50 40-34' : '-8-50Q-30-50-40-34'}" fill="none" stroke="#e8402a" stroke-width="5"/><path d="M${turn > 0 ? '46-27L31-32L43-43Z' : '-46-27L-31-32L-43-43Z'}" fill="#e8402a"/></svg>`;
   function brief(i) {
     const B = [
@@ -142,7 +155,7 @@
   addEventListener('keyup', e => { if (map[e.code]) { keys.delete(map[e.code]); if (!grab && boat) boat.hand = null; } });
   // koniec pływania swobodnego: trasa z góry
   const review = () => panel('Tak płynęła twoja łódka', trace(false) || '<p>Łódka jeszcze nigdzie nie popłynęła.</p>', [['Płyniemy dalej', go], ['Od nowa', () => start(Sim.levels.indexOf(lvl))], ['Menu', toMenu]]);
-  const pause = () => { if (playing && !paused) panel('Przerwa', '<p>Łódka czeka na ciebie.</p>', [['Płyniemy dalej', go], ...(marks.length ? [] : [['Zakończ i pokaż trasę', review]]), ['Od nowa', () => start(Sim.levels.indexOf(lvl))], ['Menu', toMenu]]); };
+  const pause = () => { if (playing && !paused) panel('Przerwa', '<p>Łódka czeka na ciebie.</p>', [['Płyniemy dalej', go], ...(marks.length ? [] : [['Zakończ i pokaż trasę', review]]), ['Od nowa', () => start(Sim.levels.indexOf(lvl))], ['Menu', toMenu], ...fullBtn()]); };
   addEventListener('blur', () => keys.clear());
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); } });
   function steer(dt) {
@@ -333,6 +346,7 @@
     catch { $('loading').textContent = 'Ta przeglądarka nie pokazuje grafiki 3D (WebGL). Spróbuj w Chrome albo Edge.'; return; }
     gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
     scene = new T.Scene(); cam = new T.PerspectiveCamera(54, 1, .3, 1000); world = World.makeWorld(scene); view = World.makeBoat(nr); scene.add(view);
+    $('iphone').hidden = !(/iPhone/.test(navigator.userAgent) && !fullOk() && !navigator.standalone && window.top === window);
     ready = true; $('loading').hidden = true; toMenu();
     $('levels').onclick = e => { const b = e.target.closest('button'); if (b) Sim.levels[b.dataset.i].own ? edit() : setup(+b.dataset.i); };
     $('bgo').onclick = () => start(chosen); $('bback').onclick = () => setup(null);
