@@ -1,0 +1,12 @@
+{
+  // Serwer wspólnych wyścigów (próba). Cloudflare czyta ten plik po każdej zmianie w gałęzi main.
+  // Zwykła gra na GitHub Pages z niego nie korzysta.
+  "name": "symulator-opti",
+  "main": "wyscigi/serwer.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "wyscigi/gra", "binding": "PLIKI" },
+  "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }] },
+  "exports": { "Pokoj": { "type": "durable-object", "storage": "sqlite" } },
+  "observability": { "enabled": true }
+}
