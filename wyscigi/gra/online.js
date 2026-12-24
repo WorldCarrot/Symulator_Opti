@@ -34,7 +34,7 @@
     for (const g of stan.gracze) lista.append(el('li', g.bot ? g.nr : `${g.nr} ${imie(g.ps)}`, { className: (g.nr === nr ? 'ja ' : '') + (g.tu ? '' : 'brak'), title: g.nr === nr ? 'To ty' : g.tu ? '' : 'Rozłączona' }));
     const inny = el('button', 'Zmień numer'); inny.onclick = () => { lacze.wyslij({ k: 'wyjdz' }); nr = 0; sesja.set({}); ekranNumeru(); };
     const jade = stan.faza === 'wyscig';
-    pokaz(el('h2', jade ? 'Ten wyścig już trwa' : 'Czekamy na start'), el('p', jade ? 'Popłyniesz w następnym.' : 'Wyścig zaczyna trener. Nie zamykaj tej strony.'), el('p', `Twoja łódka: ${nr}. Trasa: ${l.name}. Wiatr: ${['słaby', 'średni', 'mocny'][stan.wiatr]}${stan.kreci ? ', kręci' : ''}.`), el('b', `Łódki w wyścigu: ${stan.gracze.length}`), lista, inny);
+    pokaz(el('h2', jade ? 'Ten wyścig już trwa' : 'Czekamy na start'), el('p', jade ? 'Popłyniesz w następnym.' : 'Wyścig zaczyna trener. Nie zamykaj tej strony.'), el('p', `Twoja łódka: ${nr}. Trasa: ${l.own ? 'ułożona przez trenera' : l.name}. Wiatr: ${['słaby', 'średni', 'mocny'][stan.wiatr]}${stan.kreci ? ', kręci' : ''}.`), el('b', `Łódki w wyścigu: ${stan.gracze.length}`), lista, inny);
   }
 
   // ---------- połączenie ----------

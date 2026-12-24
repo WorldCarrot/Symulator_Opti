@@ -55,3 +55,11 @@ body.trener{overflow:auto;background:#eaf5f6;user-select:auto;-webkit-user-selec
 #zegar{font-size:40px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 #wyscig .wyniki{max-height:none}
 @media(max-width:800px){#wyscig{grid-template-columns:minmax(0,1fr)}}
+.trasa{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px 24px;align-items:start;margin-bottom:22px}
+.trasa>div{display:grid;gap:14px;justify-items:start}
+.trasa fieldset{min-width:0}
+#podglad{width:100%;display:block;border-radius:14px;cursor:pointer}
+.trener #editor{z-index:5}
+.trener #ebar button{background:#0b6b7c;color:#fff}
+.trener #ebar #ego{background:var(--sun);color:var(--ink)}
+@media(max-width:800px){.trasa{grid-template-columns:minmax(0,1fr)}}

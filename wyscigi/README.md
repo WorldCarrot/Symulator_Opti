@@ -4,8 +4,8 @@ Trener zakłada wyścig na stronie `/trener`, dzieci wchodzą przez link i wybie
 Zwykła gra w głównym folderze nie korzysta z niczego, co jest tutaj.
 
 - `serwer.js`: serwer w Cloudflare (Worker i Durable Object, jeden pokój = jeden obiekt). Ustawienia są w `../wrangler.jsonc`.
-- `gra/`: kopia Symulatora V17 z małymi zmianami w `game.js`, `sim.js` i `index.html` oraz nowe pliki: `online.js` (gracz), `trener.*`, `lacze.js` (połączenie, wspólny wiatr), `flota.js` (łódki innych), `boty.js` (łódki programu).
-- `testy/proba.mjs`: próba obciążenia, `node wyscigi/testy/proba.mjs ADRES 20 rumpel 1`.
+- `gra/`: kopia Symulatora V17 z małymi zmianami w `game.js`, `sim.js` i `index.html` oraz nowe pliki: `online.js` (gracz), `trener.*`, `lacze.js` (połączenie, wspólny wiatr), `flota.js` (łódki innych), `boty.js` (łódki programu), `akwen.js` (gdzie wolno postawić boję i start; tworzy go `testy/akwen.mjs`).
+- `testy/proba.mjs`: próba obciążenia, `node wyscigi/testy/proba.mjs ADRES 20 rumpel 1`, a z `wlasna` zamiast `rumpel` na trasie ułożonej przez trenera.
 - `testy/zasady.mjs`: zasady lobby i hasła. Oba testy biorą hasło ze zmiennej `TRENER_HASLO`.
 
 Hasło trenera to sekret `TRENER_HASLO` w Cloudflare (Worker, Settings, Variables and Secrets). Repozytorium jest publiczne, więc hasła nie wolno tu wpisywać.

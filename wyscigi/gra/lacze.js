@@ -6,6 +6,13 @@
   const PSEUDONIMY = ['Albatros', 'Bosman', 'Bóbr', 'Bryza', 'Czapla', 'Delfin', 'Fala', 'Foka', 'Grom', 'Kapitan', 'Kompas', 'Kormoran', 'Kotwica', 'Krab', 'Kraken', 'Latarnik', 'Mewa', 'Mors', 'Morświn', 'Neptun', 'Orka', 'Ośmiornica', 'Pelikan', 'Perła', 'Pingwin', 'Pirat', 'Płetwal', 'Rekin', 'Rybitwa', 'Sokół', 'Sternik', 'Syrena', 'Szkwał', 'Sztorm', 'Szczupak', 'Tajfun', 'Wicher', 'Wydra', 'Zefir', 'Żółw'];
   const poziom = id => Sim.levels.find(l => l.id === id);
 
+  // Trasa ułożona przez trenera przychodzi z serwera i zastępuje pustą „Własną trasę” z listy.
+  function ustawWlasna(w) {
+    const l = poziom('wlasna'), [x, y] = w.boat, m = w.marks[0]; let h = Math.atan2(m[0] - x, m[1] - y) / D;
+    if (Math.abs(h) < 50) h = h < 0 ? -50 : 50;               // nie zaczynaj dziobem pod wiatr
+    l.boat = w.boat; l.marks = w.marks; l.start = [x, y, h];
+  }
+
   // i-te miejsce na starcie: rzędy po 10 łódek w poprzek kursu
   function miejsce(id, i) {
     const [x, y, k] = poziom(id).start, h = k * D, bok = (i % 10 - 4.5) * 3.2, tyl = Math.floor(i / 10) * 5;
@@ -49,7 +56,7 @@
       ws.onmessage = e => {
         if (e.data === 'pong') return; const m = JSON.parse(e.data);
         if (m.k === 'stan') {
-          proba = 0;
+          proba = 0; if (m.wlasna) ustawWlasna(m.wlasna);
           if (m.faza === 'wyscig') { const ms = performance.now() + m.za; if (t0.nr !== m.nrStartu) { t0.nr = m.nrStartu; t0.ms = ms; } else t0.ms = Math.min(t0.ms, ms); }   // najszybsza wiadomość jest najdokładniejsza
         }
         if (m.k === 'zamknij') { stop = true; clearInterval(puls); ws.close(); on.koniec?.(m.kod); return; }
@@ -65,5 +72,5 @@
     lacz();
     return { wyslij, czas: () => (performance.now() - t0.ms) / 1000, zamknij() { stop = true; clearTimeout(zegar); clearInterval(puls); ws.close(); } };
   }
-  root.Lacze = { WIATRY, PSEUDONIMY, poziom, miejsce, wiatr, przewidz, nadajnik, polacz };
+  root.Lacze = { WIATRY, PSEUDONIMY, poziom, ustawWlasna, miejsce, wiatr, przewidz, nadajnik, polacz };
 })(typeof window === 'undefined' ? globalThis : window);
