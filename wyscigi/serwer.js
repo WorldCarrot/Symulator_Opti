@@ -4,15 +4,25 @@ import { DurableObject } from 'cloudflare:workers';
 
 const LITERY = 'ABCDEFGHJKLMNPRSTUWXYZ';                     // bez I, O, Q i V, które łatwo pomylić
 const TRASY = ['regaty', 'halsy', 'zagiel', 'rumpel'];
-const MAX = 20, NUMERY = 24, ODLICZANIE = 8000, PACZKA = 200, WAZNY = 12 * 3600e3;
+const MAX = 20, NUMERY = 24, PSEUDONIMY = 40, ODLICZANIE = 8000, PACZKA = 200, WAZNY = 12 * 3600e3;
 const losowe = n => crypto.getRandomValues(new Uint32Array(n));
 const klucz = () => [...losowe(4)].map(x => x.toString(36)).join('');
+const skrot = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 const calkowita = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/api/pokoj' && req.method === 'POST') {
+      const nie = (blad, status) => Response.json({ blad }, { status });
+      if (!env.TRENER_HASLO) return nie('brak-hasla', 503);
+      // strażnik liczy pomyłki z jednego adresu; w nazwie jest skrót, więc sam adres nigdzie nie zostaje
+      const adres = [...await skrot('adres ' + (req.headers.get('CF-Connecting-IP') || ''))].map(x => x.toString(16).padStart(2, '0')).join(''), straznik = env.STRAZNICY.getByName(adres);
+      let haslo; try { haslo = (await req.json()).haslo; } catch {}
+      if (typeof haslo !== 'string' || haslo.length > 200) return nie('haslo', 403);
+      const [a, b] = await Promise.all([skrot(haslo), skrot(env.TRENER_HASLO)]), dobre = crypto.subtle.timingSafeEqual(a, b);
+      if (!await straznik.wpusc(dobre)) return nie('za-duzo-prob', 429);
+      if (!dobre) return nie('haslo', 403);
       for (let i = 0; i < 5; i++) {
         const kod = [...losowe(5)].map(x => LITERY[x % LITERY.length]).join(''), k = klucz();
         if (await env.POKOJE.getByName(kod).zaloz(k)) return Response.json({ kod, klucz: k });
@@ -28,6 +38,17 @@ export default {
   }
 };
 
+// Pilnuje zgadywania hasła: po 10 pomyłkach z jednego adresu trzeba odczekać 15 minut.
+export class Straznik extends DurableObject {
+  async wpusc(dobre) {
+    const kv = this.ctx.storage.kv, ile = kv.get('ile') || 0;
+    if (ile >= 10) return false;
+    if (!dobre) { kv.put('ile', ile + 1); if (!ile || ile === 9) await this.ctx.storage.setAlarm(Date.now() + 15 * 60e3); }
+    return true;
+  }
+  async alarm() { await this.ctx.storage.deleteAll(); }
+}
+
 export class Pokoj extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -39,7 +60,7 @@ export class Pokoj extends DurableObject {
 
   async zaloz(k) {
     if (this.stan) return false;
-    this.stan = { klucz: k, faza: 'lobby', trasa: 'regaty', wiatr: 1, kreci: false, gracze: {}, nrStartu: 0, start: 0, ziarno: 1, miejsca: {}, wyniki: [] };
+    this.stan = { klucz: k, faza: 'lobby', trasa: 'regaty', wiatr: 1, kreci: false, zamkniete: false, gracze: {}, nrStartu: 0, start: 0, ziarno: 1, miejsca: {}, wyniki: [] };
     this.zapisz(); await this.ctx.storage.setAlarm(Date.now() + WAZNY);
     return true;
   }
@@ -63,9 +84,9 @@ export class Pokoj extends DurableObject {
   // to, co widzą wszyscy; „za” to milisekundy do startu (ujemne = wyścig trwa)
   obraz(bez) {
     const s = this.stan, tu = new Set(this.ctx.getWebSockets().filter(w => w !== bez && w.readyState === 1).map(w => w.deserializeAttachment()?.nr));
-    return JSON.stringify({ k: 'stan', faza: s.faza, trasa: s.trasa, wiatr: s.wiatr, kreci: s.kreci, max: MAX,
-      gracze: Object.entries(s.gracze).map(([nr, g]) => ({ nr: +nr, tu: tu.has(+nr), bot: g.bot || undefined })),
-      nrStartu: s.nrStartu, ziarno: s.ziarno, za: s.faza === 'wyscig' ? s.start - Date.now() : 0, miejsca: s.miejsca, wyniki: s.wyniki });
+    return JSON.stringify({ k: 'stan', faza: s.faza, trasa: s.trasa, wiatr: s.wiatr, kreci: s.kreci, max: MAX, zamkniete: !!s.zamkniete,
+      gracze: Object.entries(s.gracze).map(([nr, g]) => ({ nr: +nr, tu: tu.has(+nr), ps: g.ps, bot: g.bot || undefined })),
+      kto: s.kto || {}, nrStartu: s.nrStartu, ziarno: s.ziarno, za: s.faza === 'wyscig' ? s.start - Date.now() : 0, miejsca: s.miejsca, wyniki: s.wyniki });
   }
   wszystkim(tekst, bez) { for (const w of this.ctx.getWebSockets()) if (w !== bez && w.readyState === 1) try { w.send(tekst); } catch {} }
   zmiana(bez) { this.zapisz(); this.wszystkim(this.obraz(bez), bez); }
@@ -87,9 +108,12 @@ export class Pokoj extends DurableObject {
         const program = g?.bot && m.bot !== true;             // łódka programu ustępuje miejsca dziecku
         if (g && !program && this.gniazda(m.nr).length) return blad('zajety');
         if ((!g || program) && s.faza !== 'lobby') return blad('trwa');
+        if (s.zamkniete && m.bot !== true) return blad('zamkniete');
         if (!g && Object.keys(s.gracze).length >= MAX) return blad('pelno');
+        if (m.bot !== true && !calkowita(m.ps, 0, PSEUDONIMY - 1)) return blad('pseudonim');
+        if (m.bot !== true && Object.entries(s.gracze).some(([nr, x]) => +nr !== m.nr && x.ps === m.ps)) return blad('zajety-ps');
         if (program) for (const w of this.gniazda(m.nr)) { w.serializeAttachment({}); w.close(4003, 'miejsce dla gracza'); }
-        s.gracze[m.nr] = { zeton: klucz() + klucz(), ...(m.bot === true ? { bot: true } : {}) };
+        s.gracze[m.nr] = { zeton: klucz() + klucz(), ...(m.bot === true ? { bot: true } : { ps: m.ps }) };
       } else for (const w of this.gniazda(m.nr)) { w.serializeAttachment({}); w.close(4001, 'otwarte w innym oknie'); }
       ws.serializeAttachment({ nr: m.nr }); ws.send(JSON.stringify({ k: 'jestes', nr: m.nr, zeton: s.gracze[m.nr].zeton }));
       return this.zmiana();
@@ -110,12 +134,13 @@ export class Pokoj extends DurableObject {
       if (TRASY.includes(m.trasa)) s.trasa = m.trasa;
       if (calkowita(m.wiatr, 0, 2)) s.wiatr = m.wiatr;
       if (typeof m.kreci === 'boolean') s.kreci = m.kreci;
+      if (typeof m.zamkniete === 'boolean') s.zamkniete = m.zamkniete;
       this.zmiana();
     } else if (m.k === 'start' && s.faza === 'lobby') {
       const nry = Object.keys(s.gracze).map(Number).filter(nr => this.gniazda(nr).length || !delete s.gracze[nr]);
       if (!nry.length) return blad('pusto');
       const los = losowe(nry.length); nry.map((nr, i) => [los[i], nr]).sort((a, b) => a[0] - b[0]).forEach(([, nr], i) => nry[i] = nr);
-      Object.assign(s, { faza: 'wyscig', start: teraz + ODLICZANIE, nrStartu: s.nrStartu + 1, ziarno: losowe(1)[0] % 2147483646 + 1, miejsca: Object.fromEntries(nry.map((nr, i) => [nr, i])), wyniki: [] });
+      Object.assign(s, { faza: 'wyscig', start: teraz + ODLICZANIE, nrStartu: s.nrStartu + 1, ziarno: losowe(1)[0] % 2147483646 + 1, miejsca: Object.fromEntries(nry.map((nr, i) => [nr, i])), kto: Object.fromEntries(nry.map(nr => [nr, s.gracze[nr].ps])), wyniki: [] });
       this.poz.clear(); this.zmiana();
     } else if (m.k === 'koniec' && s.faza === 'wyscig') { s.faza = 'lobby'; this.zmiana(); }
     else if (m.k === 'usun' && calkowita(m.nr, 1, NUMERY)) {

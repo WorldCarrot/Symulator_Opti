@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 for (const f of ['sim.js', 'lacze.js', 'boty.js']) (0, eval)(readFileSync(new URL('../gra/' + f, import.meta.url), 'utf8'));
 const [adres = 'http://localhost:8787', ile = 20, trasa = 'regaty', wyscigi = 1] = process.argv.slice(2), czekaj = ms => new Promise(r => setTimeout(r, ms));
-const { kod, klucz } = await (await fetch(adres + '/api/pokoj', { method: 'POST' })).json(); console.log('Pokój', kod);
+const { kod, klucz } = await (await fetch(adres + '/api/pokoj', { method: 'POST', body: JSON.stringify({ haslo: process.env.TRENER_HASLO }) })).json(); console.log('Pokój', kod);
 let stan; const trener = Lacze.polacz(adres, kod, () => ({ k: 'trener', klucz }), { stan: m => stan = m, blad: m => console.log('błąd', m) });
 const boty = Array.from({ length: +ile }, (_, i) => Boty.bot(adres, kod, i + 1));
 const suma = k => boty.reduce((a, b) => a + b.licz[k], 0);

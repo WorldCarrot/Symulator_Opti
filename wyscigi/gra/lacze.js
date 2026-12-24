@@ -2,6 +2,8 @@
 // Bez grafiki, używane przez gracza, trenera, łódki programu i testy.
 (function (root) {
   const { D, norm } = Sim, WIATRY = [3.5, 5, 7];
+  // Pseudonimy do wyboru: dziecko nie wpisuje niczego samo. Serwer zna tylko numer na liście, więc nowe dopisuj na końcu i zmień PSEUDONIMY w serwer.js.
+  const PSEUDONIMY = ['Albatros', 'Bosman', 'Bóbr', 'Bryza', 'Czapla', 'Delfin', 'Fala', 'Foka', 'Grom', 'Kapitan', 'Kompas', 'Kormoran', 'Kotwica', 'Krab', 'Kraken', 'Latarnik', 'Mewa', 'Mors', 'Morświn', 'Neptun', 'Orka', 'Ośmiornica', 'Pelikan', 'Perła', 'Pingwin', 'Pirat', 'Płetwal', 'Rekin', 'Rybitwa', 'Sokół', 'Sternik', 'Syrena', 'Szkwał', 'Sztorm', 'Szczupak', 'Tajfun', 'Wicher', 'Wydra', 'Zefir', 'Żółw'];
   const poziom = id => Sim.levels.find(l => l.id === id);
 
   // i-te miejsce na starcie: rzędy po 10 łódek w poprzek kursu
@@ -63,5 +65,5 @@
     lacz();
     return { wyslij, czas: () => (performance.now() - t0.ms) / 1000, zamknij() { stop = true; clearTimeout(zegar); clearInterval(puls); ws.close(); } };
   }
-  root.Lacze = { WIATRY, poziom, miejsce, wiatr, przewidz, nadajnik, polacz };
+  root.Lacze = { WIATRY, PSEUDONIMY, poziom, miejsce, wiatr, przewidz, nadajnik, polacz };
 })(typeof window === 'undefined' ? globalThis : window);

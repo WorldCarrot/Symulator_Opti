@@ -10,6 +10,8 @@
   wybor('utrasa', ['regaty', 'halsy', 'zagiel', 'rumpel'].map(id => [Lacze.poziom(id).name, id]), trasa => ({ trasa }));
   wybor('uwiatr', [['Słaby', 0], ['Średni', 1], ['Mocny', 2]], wiatr => ({ wiatr }));
   wybor('ukreci', [['Równy', false], ['Kręci', true]], kreci => ({ kreci }));
+  wybor('uzamkniete', [['Otwarte', false], ['Zamknięte', true]], zamkniete => ({ zamkniete }));
+  const imie = ps => Lacze.PSEUDONIMY[ps] || 'program';
   const zaznacz = (id, v) => $(id).querySelectorAll('input').forEach(i => i.checked = i.dataset.v === String(v));
 
   function polacz(p) {
@@ -28,17 +30,17 @@
     const w = stan.faza === 'wyscig', tu = stan.gracze.filter(g => g.tu).length;
     $('zaloz').hidden = true; $('zaproszenie').hidden = false; $('lobby').hidden = w; $('wyscig').hidden = !w;
     $('tkod').textContent = pokoj.kod; $('tlink').textContent = link();
-    zaznacz('utrasa', stan.trasa); zaznacz('uwiatr', stan.wiatr); zaznacz('ukreci', stan.kreci);
+    zaznacz('utrasa', stan.trasa); zaznacz('uwiatr', stan.wiatr); zaznacz('ukreci', stan.kreci); zaznacz('uzamkniete', stan.zamkniete);
     $('ile').textContent = `W lobby: ${tu} z ${stan.max}`; $('bstart').disabled = !tu;
     boty = boty.filter(b => b.jest || !b.stan); $('bboty').textContent = boty.length ? 'Zabierz łódki programu' : 'Dodaj łódki programu'; $('bboty').disabled = !boty.length && stan.gracze.length >= stan.max;
     $('lista').replaceChildren(...stan.gracze.map(g => {
-      const li = document.createElement('li'), n = document.createElement('span'), b = document.createElement('button'); li.className = g.tu ? '' : 'brak'; n.textContent = 'Łódka ' + g.nr;
+      const li = document.createElement('li'), n = document.createElement('span'), b = document.createElement('button'); li.className = g.tu ? '' : 'brak'; n.textContent = g.bot ? 'Łódka ' + g.nr : `${g.nr} ${imie(g.ps)}`;
       if (!g.tu || g.bot) { const s = document.createElement('small'); s.textContent = g.tu ? 'steruje program' : 'rozłączona'; n.append(s); }
       b.textContent = 'Usuń'; b.setAttribute('aria-label', 'Usuń łódkę ' + g.nr); b.onclick = () => lacze.wyslij({ k: 'usun', nr: g.nr }); li.append(n, b); return li;
     }));
     if (w) {
       if (nrStartu !== stan.nrStartu) { nrStartu = stan.nrStartu; lodki = new Map(Object.entries(stan.miejsca).map(([nr, i]) => { const m = Lacze.miejsce(stan.trasa, i); return [+nr, { p: [m.x, m.y, m.h, 0, 0, 0, 0, 0, 1, 0], t: performance.now() }]; })); }
-      $('wyniki').replaceChildren(...stan.wyniki.map(([nr, ms]) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = 'Łódka ' + nr; s.textContent = czasNa(ms); li.append(b, ' ', s); return li; }));
+      $('wyniki').replaceChildren(...stan.wyniki.map(([nr, ms]) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = `${nr} ${imie(stan.kto[nr])}`; s.textContent = czasNa(ms); li.append(b, ' ', s); return li; }));
       $('nawodzie').textContent = `Na wodzie: ${Object.keys(stan.miejsca).length - stan.wyniki.length}`;
     }
   }
@@ -63,9 +65,10 @@
   requestAnimationFrame(mapa);
 
   // ---------- przyciski ----------
-  $('bzaloz').onclick = async () => {
-    $('bzaloz').disabled = true; $('info').textContent = 'Zakładam wyścig…';
-    try { const r = await fetch('/api/pokoj', { method: 'POST' }); if (!r.ok) throw 0; polacz(await r.json()); } catch { $('info').textContent = 'Serwer wyścigu nie odpowiada. Spróbuj za chwilę.'; }
+  $('fzaloz').onsubmit = async e => {
+    e.preventDefault(); $('bzaloz').disabled = true; $('info').textContent = 'Zakładam wyścig…';
+    const BLAD = { haslo: 'To hasło jest niepoprawne.', 'za-duzo-prob': 'Za dużo pomyłek. Spróbuj ponownie za 15 minut.', 'brak-hasla': 'Hasło trenera nie jest jeszcze ustawione w Cloudflare. Tutorial pokazuje, jak to zrobić.' };
+    try { const r = await fetch('/api/pokoj', { method: 'POST', body: JSON.stringify({ haslo: $('haslo').value }) }), o = await r.json(); if (r.ok) polacz(o); else $('info').textContent = BLAD[o.blad] || o.blad; } catch { $('info').textContent = 'Serwer wyścigu nie odpowiada. Spróbuj za chwilę.'; }
     $('bzaloz').disabled = false;
   };
   $('bkopia').onclick = async () => { try { await navigator.clipboard.writeText(link()); $('bkopia').textContent = 'Skopiowano'; } catch { $('bkopia').textContent = 'Zaznacz i skopiuj ręcznie'; } setTimeout(() => $('bkopia').textContent = 'Kopiuj link', 2500); };

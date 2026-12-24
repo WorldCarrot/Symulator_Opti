@@ -6,9 +6,10 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "assets": { "directory": "wyscigi/gra", "binding": "PLIKI" },
-  "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }] },
-  "exports": { "Pokoj": { "type": "durable-object", "storage": "sqlite" } },
+  "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }, { "name": "STRAZNICY", "class_name": "Straznik" }] },
+  "exports": { "Pokoj": { "type": "durable-object", "storage": "sqlite" }, "Straznik": { "type": "durable-object", "storage": "sqlite" } },
+  // Hasło trenera to sekret TRENER_HASLO ustawiany w panelu Cloudflare. Nigdy nie wpisuj go tutaj: ten plik jest publiczny.
   // wersja podglądowa każdej zmiany przed dodaniem do main; ma własne, oddzielne pokoje
-  "previews": { "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }] } },
+  "previews": { "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }, { "name": "STRAZNICY", "class_name": "Straznik" }] } },
   "observability": { "enabled": true }
 }
