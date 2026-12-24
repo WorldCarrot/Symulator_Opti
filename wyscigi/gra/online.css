@@ -63,3 +63,32 @@ body.trener{overflow:auto;background:#eaf5f6;user-select:auto;-webkit-user-selec
 .trener #ebar button{background:#0b6b7c;color:#fff}
 .trener #ebar #ego{background:var(--sun);color:var(--ink)}
 @media(max-width:800px){.trasa{grid-template-columns:minmax(0,1fr)}}
+#wyscig .meta{background:#cfe8ec}
+#wyscig .wyniki li{display:flex;justify-content:space-between;gap:8px;line-height:1.25}
+.trener h3{font-size:22px;line-height:1.2}
+#kto{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+#kto [aria-pressed=true]{background:var(--ink);color:#fff}
+.ktory select{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--lake);border-radius:12px;height:44px;padding:0 10px}
+.slad{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.slad>div{display:grid;gap:12px}
+#slad{width:100%;display:block;border-radius:14px}
+.tasma{display:flex;gap:12px;align-items:center}
+.tasma input{flex:1;min-width:0;height:44px;accent-color:var(--lake)}
+#ktora{font-weight:700;font-variant-numeric:tabular-nums}
+.legenda i{display:inline-block;width:26px;height:10px;border-radius:5px;background:#fff;border:2px solid var(--ink);margin:0 6px 0 14px}
+.legenda i:first-child{margin-left:0}
+.legenda .strata{background:#ff4b33}
+.legenda .zysk{background:#7dff7a}
+#miejsca{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.trener #miejsca button{width:100%;text-align:left;line-height:1.3;background:#fff;border:3px solid #35a83a}
+.trener #miejsca .strata button{border-color:#d93a22}
+#miejsca b{display:block}
+.slad table{border-collapse:collapse;width:100%;font-size:16px}
+.slad td{padding:4px 6px 4px 0;border-top:1px solid #a9ced4}
+.slad td:nth-child(2){font-variant-numeric:tabular-nums}
+#awobec,.male{font-size:15px;line-height:1.35}
+@media(max-width:900px){.slad{grid-template-columns:minmax(0,1fr)}}
+.trener h3,.legenda{margin:0}
+#wyscig .wyniki{padding:0;list-style:none;counter-reset:m}
+#wyscig .wyniki li::before{counter-increment:m;content:counter(m) ".";width:2ch;text-align:right;opacity:.7}
+#wyscig .wyniki b{flex:1}

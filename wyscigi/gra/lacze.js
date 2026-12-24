@@ -18,9 +18,9 @@
     const [x, y, k] = poziom(id).start, h = k * D, bok = (i % 10 - 4.5) * 3.2, tyl = Math.floor(i / 10) * 5;
     return { x: x + Math.cos(h) * bok - Math.sin(h) * tyl, y: y - Math.sin(h) * bok - Math.cos(h) * tyl, h };
   }
-  // wiatr zależy tylko od ziarna i czasu wyścigu, więc u wszystkich jest taki sam
-  function wiatr(ziarno, kreci) {
-    let s = ziarno, krok = 0; const air = Sim.create({ wild: kreci, rnd: () => (s = s * 16807 % 2147483647) / 2147483647 });
+  // wiatr i szkwały zależą tylko od ziarna i czasu wyścigu, więc u wszystkich są takie same
+  function wiatr(ziarno, kreci, szkwaly) {
+    let s = ziarno, krok = 0; const air = Sim.create({ wild: kreci, plamy: szkwaly ? ziarno : 0, rnd: () => (s = s * 16807 % 2147483647) / 2147483647 });
     air.doCzasu = sek => { const n = Math.floor(sek * 60); while (krok < n) { krok++; Sim.air(air, 1 / 60); } };
     return air;
   }

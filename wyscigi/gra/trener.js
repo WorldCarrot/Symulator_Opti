@@ -1,6 +1,6 @@
 // Panel trenera: zakłada wyścig, widzi lobby, startuje i ogląda łódki na mapie.
 {
-  const $ = id => document.getElementById(id), BOX = Editor.BOX;
+  const $ = id => document.getElementById(id);
   const schowek = nazwa => ({ get: () => { try { return JSON.parse(localStorage.getItem(nazwa)); } catch { return null; } }, set: v => { try { v ? localStorage.setItem(nazwa, JSON.stringify(v)) : localStorage.removeItem(nazwa); } catch {} } });
   const pamiec = schowek('trener'), mojaTrasa = schowek('trener-trasa');                          // własna trasa zostaje na następne wyścigi
   const czasNa = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -15,6 +15,7 @@
   });
   wybor('uwiatr', [['Słaby', 0], ['Średni', 1], ['Mocny', 2]], wiatr => ({ wiatr }));
   wybor('ukreci', [['Równy', false], ['Kręci', true]], kreci => ({ kreci }));
+  wybor('uszkwaly', [['Są', true], ['Brak', false]], szkwaly => ({ szkwaly }));
   wybor('uzamkniete', [['Otwarte', false], ['Zamknięte', true]], zamkniete => ({ zamkniete }));
   const imie = ps => Lacze.PSEUDONIMY[ps] || 'program';
   const zaznacz = (id, v) => $(id).querySelectorAll('input').forEach(i => i.checked = i.dataset.v === String(v));
@@ -23,8 +24,8 @@
     pokoj = p; pamiec.set(p); $('info').textContent = 'Łączę…';
     lacze = Lacze.polacz(location.origin, p.kod, () => ({ k: 'trener', klucz: p.klucz }), {
       jestes() { if (czeka && lacze.wyslij(czeka)) czeka = null; },
-      stan(m) { stan = m; $('info').textContent = ''; rysuj(); },
-      p(m) { for (const [nr, ...q] of m.l) lodki.set(nr, { p: q, t: performance.now() }); },
+      stan(m) { stan = m; $('info').textContent = ''; Zapisy.stan(m, p.kod); rysuj(); },
+      p(m) { for (const [nr, ...q] of m.l) { lodki.set(nr, { p: q, t: performance.now() }); Zapisy.pozycja(nr, q, lacze.czas()); } },
       blad(m) { $('info').textContent = m.b === 'pusto' ? 'W lobby nie ma jeszcze żadnej łódki.' : 'Ten wyścig należy do innego trenera. Załóż nowy.'; },
       zerwane() { $('info').textContent = 'Połączenie zerwane. Łączę ponownie…'; },
       koniec() { bezPokoju('Ten wyścig wygasł. Załóż nowy.'); }
@@ -36,7 +37,7 @@
     const w = stan.faza === 'wyscig', tu = stan.gracze.filter(g => g.tu).length;
     $('zaloz').hidden = true; $('zaproszenie').hidden = false; $('lobby').hidden = w; $('wyscig').hidden = !w;
     $('tkod').textContent = pokoj.kod; $('tlink').textContent = link();
-    zaznacz('utrasa', stan.trasa); zaznacz('uwiatr', stan.wiatr); zaznacz('ukreci', stan.kreci); zaznacz('uzamkniete', stan.zamkniete);
+    zaznacz('utrasa', stan.trasa); zaznacz('uwiatr', stan.wiatr); zaznacz('ukreci', stan.kreci); zaznacz('uszkwaly', stan.szkwaly); zaznacz('uzamkniete', stan.zamkniete);
     const l = Lacze.poziom(stan.trasa); $('opis').textContent = l.own ? `Trasa ułożona przez ciebie. Boje: ${l.marks.length}.` : l.about; $('podglad').setAttribute('aria-label', 'Trasa na mapie: ' + l.name);
     if (w) $('editor').hidden = true; else podglad();
     $('ile').textContent = `W lobby: ${tu} z ${stan.max}`; $('bstart').disabled = !tu;
@@ -48,8 +49,7 @@
     }));
     if (w) {
       if (nrStartu !== stan.nrStartu) { nrStartu = stan.nrStartu; lodki = new Map(Object.entries(stan.miejsca).map(([nr, i]) => { const m = Lacze.miejsce(stan.trasa, i); return [+nr, { p: [m.x, m.y, m.h, 0, 0, 0, 0, 0, 1, 0], t: performance.now() }]; })); }
-      $('wyniki').replaceChildren(...stan.wyniki.map(([nr, ms]) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = `${nr} ${imie(stan.kto[nr])}`; s.textContent = czasNa(ms); li.append(b, ' ', s); return li; }));
-      $('nawodzie').textContent = `Na wodzie: ${Object.keys(stan.miejsca).length - stan.wyniki.length}`;
+      kolejnosc();
     }
   }
   // Edytor z gry solo: zaczyna od wybranej trasy, więc gotową też można przerobić.
@@ -63,32 +63,25 @@
   const link = () => new URL('./?w=' + pokoj.kod, location.href).href;
 
   // ---------- mapa ----------
-  const cv = $('plansza'), c = cv.getContext('2d'), tlo = new Image(), S = cv.width / BOX.w, P = (x, y) => [(x - BOX.x) * S, (-y - BOX.y) * S];
-  function rysujTrase(c, linia) {                             // linia = podgląd w lobby: start, kolejność boi i większe napisy
-    if (tlo.complete && tlo.naturalWidth) c.drawImage(tlo, 0, 0, cv.width, cv.height); else { c.fillStyle = '#0f8397'; c.fillRect(0, 0, cv.width, cv.height); }
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    const l = Lacze.poziom(stan.trasa), boje = {}, R = linia ? 18 : 13;
-    const podpis = (t, x, y) => { c.font = `800 ${linia ? 38 : 22}px "Baloo 2",sans-serif`; c.lineWidth = linia ? 9 : 6; c.strokeStyle = '#12343f'; c.strokeText(t, x, y); c.fillStyle = '#fff'; c.fillText(t, x, y); };
-    const kolo = (x, y, tlo, brzeg) => { c.fillStyle = tlo; c.strokeStyle = brzeg; c.lineWidth = 4; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.stroke(); };
-    if (linia) {
-      c.strokeStyle = '#fff'; c.lineWidth = 5; c.setLineDash([16, 12]); c.beginPath(); [l.start, ...l.marks].forEach(([x, y]) => c.lineTo(...P(x, y))); c.stroke(); c.setLineDash([]);
-      const [x, y] = P(l.start[0], l.start[1]); kolo(x, y, '#fff', '#12343f'); podpis('Start', x, y + 44);
-    }
-    l.marks.forEach(([x, y], i) => (boje[x + ',' + y] ||= { x, y, n: [] }).n.push(i + 1));
-    for (const b of Object.values(boje)) { const [x, y] = P(b.x, b.y); kolo(x, y, '#ff6a1a', '#fff'); podpis((linia ? '' : 'Boja ') + b.n.join(' i '), x, y - (linia ? 42 : 28)); }
+  const lobby = Mapa.mapa($('podglad')), zywo = Mapa.mapa($('plansza'));
+  function podglad() { const l = Lacze.poziom(stan.trasa); lobby.woda(); lobby.trasa(l.start, l.marks, true); }
+  Mapa.gotowe(() => { if (stan?.faza === 'lobby') podglad(); });
+
+  const naWodzie = () => { const meta = new Set(stan.wyniki.map(w => w[0])); return stan.gracze.filter(g => lodki.has(g.nr) && g.tu && !meta.has(g.nr) && stan.miejsca[g.nr] !== undefined).map(g => { const l = lodki.get(g.nr); return { nr: g.nr, boja: l.p[9], ...Lacze.przewidz(l.p, (performance.now() - l.t) / 1000) }; }); };
+  // Kolejność w tej chwili: najpierw ci na mecie, potem reszta według tego, ile zostało im do mety.
+  function kolejnosc() {
+    const { marks } = Lacze.poziom(stan.trasa), { zostalo } = Analiza.licznik(marks, stan.wiatr), plyna = naWodzie().map(l => ({ ...l, zostalo: zostalo(l.x, l.y, l.boja) })).sort((a, b) => a.zostalo - b.zostalo);
+    const wiersz = (nr, tekst, meta) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); li.className = meta ? 'meta' : ''; b.textContent = `${nr} ${imie(stan.kto[nr])}`; s.textContent = tekst; li.append(b, ' ', s); return li; };
+    $('wyniki').replaceChildren(...stan.wyniki.map(([nr, ms]) => wiersz(nr, czasNa(ms), true)), ...plyna.map(l => wiersz(l.nr, `do boi ${l.boja + 1}`)));
+    $('nawodzie').textContent = `Na wodzie: ${Object.keys(stan.miejsca).length - stan.wyniki.length}`;
   }
-  const podglad = () => rysujTrase($('podglad').getContext('2d'), true);
-  tlo.onload = () => { if (stan?.faza === 'lobby') podglad(); }; tlo.src = 'mapa.jpg'; document.fonts?.ready.then(tlo.onload);
-  function mapa() {
+  let rysowany = 0, ulozone = 0;
+  function mapa(chwila) {
     requestAnimationFrame(mapa); if (stan?.faza !== 'wyscig') return;
-    const t = lacze.czas(); $('zegar').textContent = t < 0 ? 'Start za ' + Math.ceil(-t) : czasNa(t * 1000);
-    rysujTrase(c);
-    const naMecie = new Set(stan.wyniki.map(w => w[0]));
-    for (const g of stan.gracze) {
-      const l = lodki.get(g.nr); if (!l || !g.tu || naMecie.has(g.nr)) continue; const q = Lacze.przewidz(l.p, (performance.now() - l.t) / 1000), [x, y] = P(q.x, q.y);
-      c.save(); c.translate(x, y); c.rotate(q.h); c.fillStyle = '#ffc928'; c.strokeStyle = '#12343f'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -15); c.lineTo(9, 11); c.lineTo(-9, 11); c.closePath(); c.fill(); c.stroke(); c.restore();
-      c.font = '800 20px "Baloo 2",sans-serif'; c.lineWidth = 5; c.strokeStyle = '#12343f'; c.strokeText(g.nr, x + 20, y); c.fillStyle = '#fff'; c.fillText(g.nr, x + 20, y);
-    }
+    const t = lacze.czas(), l = Lacze.poziom(stan.trasa), plyna = naWodzie(), nowy = rysowany !== stan.nrStartu; rysowany = stan.nrStartu;
+    $('zegar').textContent = t < 0 ? 'Start za ' + Math.ceil(-t) : czasNa(t * 1000);
+    zywo.kadr([l.start, ...l.marks, ...plyna.map(q => [q.x, q.y])], nowy ? 1 : .04); zywo.woda(stan.szkwaly ? Sim.szkwaly(stan.ziarno, Math.max(0, t)) : []); zywo.trasa(null, l.marks); zywo.lodki(plyna);
+    if (chwila - ulozone > 1000) { ulozone = chwila; kolejnosc(); }
   }
   requestAnimationFrame(mapa);
 
