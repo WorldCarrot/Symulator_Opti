@@ -63,7 +63,7 @@ export class Pokoj extends DurableObject {
 
   async zaloz(k) {
     if (this.stan) return false;
-    this.stan = { klucz: k, faza: 'lobby', trasa: 'regaty', wiatr: 1, kreci: false, zamkniete: false, gracze: {}, nrStartu: 0, start: 0, ziarno: 1, miejsca: {}, wyniki: [] };
+    this.stan = { klucz: k, faza: 'lobby', trasa: 'regaty', wiatr: 1, kreci: false, szkwaly: true, zamkniete: false, gracze: {}, nrStartu: 0, start: 0, ziarno: 1, miejsca: {}, wyniki: [] };
     this.zapisz(); await this.ctx.storage.setAlarm(Date.now() + WAZNY);
     return true;
   }
@@ -87,7 +87,7 @@ export class Pokoj extends DurableObject {
   // to, co widzą wszyscy; „za” to milisekundy do startu (ujemne = wyścig trwa)
   obraz(bez) {
     const s = this.stan, tu = new Set(this.ctx.getWebSockets().filter(w => w !== bez && w.readyState === 1).map(w => w.deserializeAttachment()?.nr));
-    return JSON.stringify({ k: 'stan', faza: s.faza, trasa: s.trasa, wlasna: s.wlasna, wiatr: s.wiatr, kreci: s.kreci, max: MAX, zamkniete: !!s.zamkniete,
+    return JSON.stringify({ k: 'stan', faza: s.faza, trasa: s.trasa, wlasna: s.wlasna, wiatr: s.wiatr, kreci: s.kreci, szkwaly: s.szkwaly !== false, max: MAX, zamkniete: !!s.zamkniete,
       gracze: Object.entries(s.gracze).map(([nr, g]) => ({ nr: +nr, tu: tu.has(+nr), ps: g.ps, bot: g.bot || undefined })),
       kto: s.kto || {}, nrStartu: s.nrStartu, ziarno: s.ziarno, za: s.faza === 'wyscig' ? s.start - Date.now() : 0, miejsca: s.miejsca, wyniki: s.wyniki });
   }
@@ -138,6 +138,7 @@ export class Pokoj extends DurableObject {
       if (TRASY.includes(m.trasa) || m.trasa === 'wlasna' && s.wlasna) s.trasa = m.trasa;
       if (calkowita(m.wiatr, 0, 2)) s.wiatr = m.wiatr;
       if (typeof m.kreci === 'boolean') s.kreci = m.kreci;
+      if (typeof m.szkwaly === 'boolean') s.szkwaly = m.szkwaly;
       if (typeof m.zamkniete === 'boolean') s.zamkniete = m.zamkniete;
       this.zmiana();
     } else if (m.k === 'start' && s.faza === 'lobby') {

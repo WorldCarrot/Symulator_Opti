@@ -21,7 +21,7 @@
       p() { licz.odebrane++; }, zerwane() { licz.przerwy++; }, koniec() { jest = false; koniec(); }
     });
     function ruszaj(m) {
-      const l = Lacze.poziom(m.trasa), b = Sim.create({ ...Lacze.miejsce(m.trasa, m.miejsca[nr]), u: 0, autoSheet: true, windSpeed: Lacze.WIATRY[m.wiatr] * (.9 + Math.random() * .1), air: Lacze.wiatr(m.ziarno, m.kreci) });
+      const l = Lacze.poziom(m.trasa), b = Sim.create({ ...Lacze.miejsce(m.trasa, m.miejsca[nr]), u: 0, autoSheet: true, windSpeed: Lacze.WIATRY[m.wiatr] * (.9 + Math.random() * .1), air: Lacze.wiatr(m.ziarno, m.kreci, m.szkwaly) });
       wyscig = { nr: m.nrStartu, b, marks: l.marks.map(([x, y]) => ({ x, y })), cur: 0, krok: 0, nadaj: Lacze.nadajnik(w => { if (lacze.wyslij(w)) licz.wyslane++; }) };
     }
     const zegar = setInterval(() => {

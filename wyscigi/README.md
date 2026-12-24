@@ -5,6 +5,9 @@ Zwykła gra w głównym folderze nie korzysta z niczego, co jest tutaj.
 
 - `serwer.js`: serwer w Cloudflare (Worker i Durable Object, jeden pokój = jeden obiekt). Ustawienia są w `../wrangler.jsonc`.
 - `gra/`: kopia Symulatora V17 z małymi zmianami w `game.js`, `sim.js` i `index.html` oraz nowe pliki: `online.js` (gracz), `trener.*`, `lacze.js` (połączenie, wspólny wiatr), `flota.js` (łódki innych), `boty.js` (łódki programu), `akwen.js` (gdzie wolno postawić boję i start; tworzy go `testy/akwen.mjs`).
+- `gra/mapa.js` (akwen z góry w panelu), `gra/analiza.js` (gdzie łódka straciła i zyskała czas), `gra/zapisy.js` (zapis wyścigów w przeglądarce trenera i ekran analizy). Serwer nie przechowuje tras.
+- Szkwały (`Sim.szkwaly` w `sim.js`) zależą tylko od ziarna i czasu wyścigu, więc wszyscy widzą te same.
+- `testy/analiza.mjs`: sprawdza analizę bez serwera.
 - `testy/proba.mjs`: próba obciążenia, `node wyscigi/testy/proba.mjs ADRES 20 rumpel 1`, a z `wlasna` zamiast `rumpel` na trasie ułożonej przez trenera.
 - `testy/zasady.mjs`: zasady lobby i hasła. Oba testy biorą hasło ze zmiennej `TRENER_HASLO`.
 

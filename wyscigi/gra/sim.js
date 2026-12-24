@@ -26,7 +26,8 @@
       sheet: .5, autoSheet: false,    // 0 = szot wybrany, 1 = całkiem luźny
       boom: 0, side: 1, luff: 0, attack: 0, ideal: .5,
       windDir: 0, windSpeed: 5, gust: 1, shift: 0, t: 0,
-      wild: false, wNext: 5, gNext: 3, wGoal: 0, gGoal: 1, wNow: 0, gNow: 1, rnd: Math.random   // wild: wiatr kręci
+      wild: false, wNext: 5, gNext: 3, wGoal: 0, gGoal: 1, wNow: 0, gNow: 1, rnd: Math.random,  // wild: wiatr kręci
+      plamy: 0, szkwal: 0             // plamy: ziarno szkwałów, 0 = bez szkwałów
     }, o);
   }
 
@@ -47,8 +48,31 @@
     }
   }
 
+  // Szkwały: plamy mocniejszego wiatru, które wędrują z wiatrem po rzece. Zależą tylko od ziarna i czasu, więc u wszystkich są takie same.
+  // Jedna plama to [x, y, promień, siła 0–1]; w poprzek wiatru jest szersza SZER razy.
+  const ILE = 18, SZER = 1.35, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const los = (a, b, c) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 1, 0xc2b2ae35) ^ Math.imul(c + 1, 0x27d4eb2f); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h = Math.imul(h ^ h >>> 12, 0x297a2d39); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
+  let pamiec = { z: 0, t: -1, l: [] };
+  function szkwaly(ziarno, t) {
+    if (!ziarno) return []; if (pamiec.z === ziarno && pamiec.t === t) return pamiec.l;
+    const l = [];
+    for (let i = 0; i < ILE; i++) {
+      const czas = 44 + i % 5 * 6, teraz = t + los(ziarno, i, 0) * czas, n = Math.floor(teraz / czas), wiek = teraz - n * czas, r = k => los(ziarno, i, n * 8 + k), v = 1.5 + r(1) * .9;
+      l.push([-250 + r(2) * 430 + (r(3) - .5) * wiek * .5, -80 + r(4) * 190 + v * (czas / 2 - wiek), 12 + r(5) * 11, smooth(0, 7, wiek) * smooth(0, 7, czas - wiek)]);
+    }
+    pamiec = { z: ziarno, t, l }; return l;
+  }
+  // jak mocno wieje szkwał w tym miejscu: 0 = poza plamą, 1 = w środku
+  function szkwal(ziarno, x, y, t) {
+    let s = 0; for (const [a, b, r, moc] of szkwaly(ziarno, t)) { const d = Math.hypot((x - a) / SZER, y - b) / r; if (d < 1) s += moc * (1 - smooth(.55, 1, d)); }
+    return Math.min(1, s);
+  }
+
   function step(b, dt) {
-    if (b.air) { b.t += dt; b.gust = b.air.gust; b.shift = b.air.shift; b.wGoal = b.air.wGoal; } else air(b, dt);
+    if (b.air) { b.t += dt; b.gust = b.air.gust; b.shift = b.air.shift; b.wGoal = b.air.wGoal; b.plamy = b.air.plamy; } else air(b, dt);
+    if (b.plamy) {                                          // szkwały widać na wodzie, więc poza plamami wiatr zmienia się mniej
+      b.szkwal = szkwal(b.plamy, b.x, b.y, b.air ? b.air.t : b.t); b.gust = (1 + (b.gust - 1) * .4) * (.93 + .47 * b.szkwal);
+    }
     const W = b.windSpeed * b.gust, wd = b.windDir + b.shift;
     const sh = Math.sin(b.h), ch = Math.cos(b.h);
     const wx = -W * Math.sin(wd), wy = -W * Math.cos(wd);
@@ -146,5 +170,5 @@
     { id: 'wolne', name: 'Swobodnie', about: 'Cała przystań dla ciebie, bez zadań.', start: [-20, -20, 90], marks: [] },
     { id: 'wlasna', name: 'Własna trasa', about: 'Ustaw boje na mapie i popłyń po swojemu.', own: true, start: [-20, -20, 90], marks: [] }
   ];
-  root.Sim = { create, step, air, round, pilot, levels, norm, clamp, D, TILLER_MAX, SHEET_MIN, SHEET_RANGE, ROUND };
+  root.Sim = { create, step, szkwaly, szkwal, SZER, air, round, pilot, levels, norm, clamp, D, TILLER_MAX, SHEET_MIN, SHEET_RANGE, ROUND };
 })(typeof window === 'undefined' ? globalThis : window);

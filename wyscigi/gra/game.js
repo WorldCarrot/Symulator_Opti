@@ -91,10 +91,10 @@
     net = online || null;
     lvl = Sim.levels[i]; playing = true; paused = false; time = 0; quiet = 0; said = ''; tack = null; stuck = '';
     boat = Sim.create({ x: lvl.start[0], y: lvl.start[1], h: lvl.start[2] * D, u: 1, autoSheet: !!lvl.auto, windSpeed: winds[wind][1], sheet: .5, wild });
-    if (net) Object.assign(boat, net.poczatek, { u: 0, windSpeed: winds[net.wiatr][1], wild: net.kreci, air: net.air });
+    if (net) Object.assign(boat, net.poczatek, { u: 0, windSpeed: winds[net.wiatr][1], wild: net.kreci, air: net.air, plamy: net.air.plamy });
     setMarks(lvl.marks.map(([x, y]) => ({ x, y })));
     if (saved) { Object.assign(boat, saved.boat, { hand: null }); cur = Math.min(saved.cur, Math.max(0, marks.length - 1)); time = saved.time; paintBuoys(); }
-    world.resetWake(); Track.reset(); felt = 0; look = null; bx = null; held = 0; push = null;
+    world.resetWake(); Track.reset(); felt = 0; poznany = false; look = null; bx = null; held = 0; push = null;
     document.body.classList.remove('menu'); document.body.classList.toggle('auto', !!lvl.auto);
     $('hud').hidden = false; $('panel').hidden = true; $('hint').textContent = '';
     parts.forEach(([id]) => $(id).hidden = !show[id]); $('good').hidden = !show.hint; $('sheetBox').hidden = !!lvl.auto;
@@ -215,13 +215,13 @@
     return '';
   }
   // kręcący wiatr: powiedz, że się zmienił, zanim padnie rada, co zrobić
-  let felt = 0;
+  let felt = 0, poznany = false;
   function turned() {
     if (!boat.wild || !show.hint) return; const d = norm(boat.wGoal - felt); if (Math.abs(d) < 12 * D) return; felt = boat.wGoal;
     if (flashT <= 0 && Math.abs(d) > 18 * D) note(lvl.auto ? 'Wiatr skręcił! Sprawdź czerwoną strzałkę.' : 'Wiatr skręcił! Popraw żagiel albo kurs.', 2.2);
   }
   function hint(dt) {
-    turned();
+    turned(); if (boat.szkwal > .5 && !poznany && show.hint && flashT <= 0) { poznany = true; note('Szkwał! Ciemna plama na wodzie: tu wieje mocniej.', 3.5); }
     flashT -= dt; quiet -= dt;
     let s = flashT > 0 ? flash : show.hint ? advice() : '';
     if (s !== said && (quiet <= 0 || flashT > 0)) { $('hint').textContent = said = s; quiet = 1.3; }
@@ -240,7 +240,7 @@
     const x = W * (.5 + X), y = H * (.55 + Y), k = bx === null ? 1 : 1 - Math.exp(-dt * 5);
     bx = bx === null ? x : bx + (x - bx) * k; by += (y - by) * k;
     $('blow').style.transform = `translate(${bx.toFixed(1)}px,${by.toFixed(1)}px)`; $('blow').classList.toggle('low', d > 110);
-    const word = !boat.wild ? 'Wiatr' : boat.gust > 1.2 ? 'Szkwał!' : boat.gust < .76 ? 'Słabnie' : 'Wiatr'; if ($('bword').textContent !== word) { $('bword').textContent = word; $('blow').classList.toggle('squall', word === 'Szkwał!'); }
+    const word = boat.plamy ? (boat.szkwal > .4 ? 'Szkwał!' : 'Wiatr') : !boat.wild ? 'Wiatr' : boat.gust > 1.2 ? 'Szkwał!' : boat.gust < .76 ? 'Słabnie' : 'Wiatr'; if ($('bword').textContent !== word) { $('bword').textContent = word; $('blow').classList.toggle('squall', word === 'Szkwał!'); }
     $('barrow').style.transform = `rotate(${(a / D + 90).toFixed(1)}deg)`;
   }
   let slowT = 0;

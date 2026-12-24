@@ -25,6 +25,7 @@
     <div class="ustawienia">
       <fieldset id="uwiatr"><legend>Siła wiatru</legend></fieldset>
       <fieldset id="ukreci"><legend>Kierunek wiatru</legend></fieldset>
+      <fieldset id="uszkwaly"><legend>Szkwały na wodzie</legend></fieldset>
       <fieldset id="uzamkniete"><legend>Wejście dla nowych</legend></fieldset>
     </div>
     <h2 id="ile" style="margin-top:22px"></h2>
@@ -32,8 +33,27 @@
     <div class="akcje"><button id="bstart" class="glowny">Start</button><button id="bboty">Dodaj łódki programu</button><button id="bnowy">Nowy kod</button></div>
   </section>
   <section id="wyscig" hidden>
-    <canvas id="plansza" width="1470" height="738" aria-label="Mapa wyścigu z góry"></canvas>
+    <canvas id="plansza" width="1470" height="738" role="img" aria-label="Wyścig na żywo, widok z góry. Każda łódka to kropka z numerem."></canvas>
     <div><p id="zegar"></p><ol class="wyniki" id="wyniki"></ol><p id="nawodzie"></p><p style="margin-top:14px"><button id="bkoniec">Zakończ i wróć do lobby</button></p></div>
+  </section>
+  <section id="analiza" hidden>
+    <h2>Analiza po wyścigu</h2>
+    <label class="ktory">Wyścig <select id="ktory"></select></label>
+    <div id="kto" role="group" aria-label="Wybierz łódkę"></div>
+    <div class="slad">
+      <div>
+        <canvas id="slad" width="1470" height="738" role="img" aria-label="Trasa wybranej łódki z góry"></canvas>
+        <div class="tasma"><button id="odtworz">Odtwórz</button><input id="czas" type="range" min="0" step="0.5" aria-label="Chwila wyścigu"><span id="ktora"></span></div>
+        <p class="legenda"><i class="strata"></i>tu łódka traciła <i class="zysk"></i>tu zyskiwała <i></i>równo z innymi</p>
+      </div>
+      <div>
+        <h3 id="atytul"></h3>
+        <ul id="miejsca"></ul>
+        <table><tbody id="odcinki"></tbody></table>
+        <p id="awobec"></p>
+      </div>
+    </div>
+    <p class="male">Zapis ostatnich pięciu wyścigów zostaje tylko w tej przeglądarce. Są w nim numery łódek i pseudonimy.</p>
   </section>
 </main>
 <div id="editor" hidden role="dialog" aria-modal="true" aria-labelledby="etitle">
@@ -49,6 +69,9 @@
 <script src="boty.js"></script>
 <script src="akwen.js"></script>
 <script src="editor.js"></script>
+<script src="mapa.js"></script>
+<script src="analiza.js"></script>
+<script src="zapisy.js"></script>
 <script src="trener.js"></script>
 </body>
 </html>

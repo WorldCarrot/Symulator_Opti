@@ -161,18 +161,21 @@
 
   // ---------- Rzeka i przystań ----------
   const waterMat = new T.ShaderMaterial({
-    uniforms: { t: { value: 0 }, w: { value: new T.Vector2(0, 1) }, k: { value: 1 }, sun: { value: V(.45, .62, -.4).normalize() } },
+    uniforms: { t: { value: 0 }, w: { value: new T.Vector2(0, 1) }, k: { value: 1 }, s: { value: Array.from({ length: 10 }, () => new T.Vector4(0, 0, 1, 0)) }, sun: { value: V(.45, .62, -.4).normalize() } },
     vertexShader: 'varying vec3 p;void main(){vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-    fragmentShader: `varying vec3 p;uniform float t,k;uniform vec2 w;uniform vec3 sun;
+    fragmentShader: `varying vec3 p;uniform float t,k;uniform vec2 w;uniform vec3 sun;uniform vec4 s[10];
       float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1),vec2(127.1,311.7))))*43758.5);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
       float H(vec2 q){vec2 s=vec2(-w.y,w.x);float a=dot(q,w),b=dot(q,s);
         return n2(vec2(a*.9-t*.9,b*.28))*.6+n2(vec2(a*2.1-t*1.5+7.,b*.8+t*.1))*.3+n2(vec2(a*5.-t*2.4,b*2.6-3.))*.13;}
       void main(){vec3 e=cameraPosition-p;float d=length(e);e/=d;float f=exp(-d*.022);
-        float c=H(p.xz),a=.12;vec3 n=normalize(vec3((c-H(p.xz+vec2(a,0)))*k*f,a*2.6,(c-H(p.xz+vec2(0,a)))*k*f));
+        vec2 br=vec2(n2(p.xz*.16),n2(p.xz*.16+40.))-.5+(vec2(n2(p.xz*.7),n2(p.xz*.7+9.))-.5)*.35;float q=0.;
+        for(int i=0;i<10;i++){float g=length((p.xz-s[i].xy)/vec2(s[i].z*1.35,s[i].z)+br*.5);q=max(q,s[i].w*(1.-smoothstep(.5,1.05,g)));}
+        float c=H(p.xz),a=.12;vec3 n=normalize(vec3((c-H(p.xz+vec2(a,0)))*k*f*(1.+q),a*2.6,(c-H(p.xz+vec2(0,a)))*k*f*(1.+q)));
         float fr=pow(1.-max(dot(n,e),0.),4.);
         vec3 deep=mix(vec3(.03,.30,.40),vec3(.08,.48,.54),c*.7+n2(p.xz*.03)*.45);
         vec3 col=mix(deep,vec3(.70,.90,.94),fr*.75);
         col+=vec3(1.,.95,.75)*pow(max(dot(reflect(-e,n),sun),0.),140.)*.9*smoothstep(1.,.45,e.y);
+        col*=1.-q*(.40+.16*n2(vec2(dot(p.xz,w)*1.7-t*2.2,dot(p.xz,vec2(-w.y,w.x))*.5)));      // szkwał: ciemna, zmarszczona woda
         col+=smoothstep(.80,.92,c)*.22*f*k;
         col=mix(col,vec3(.72,.90,.92),smoothstep(90.,700.,d)*.7);gl_FragColor=vec4(col,1.);}`
   });
@@ -353,12 +356,13 @@
       // czy w tym miejscu zmieści się boja: r metrów wolnej wody dookoła
       roomy(x, y, r) { if (this.hit(x, y, r)) return false; for (let i = 0; i < 16; i++) if (this.keep(x + Math.sin(i * D * 22.5) * r, y + Math.cos(i * D * 22.5) * r)) return false; return !this.keep(x, y); },
       // do zdjęć z góry: ukryj to, co porusza się razem z łódką
-      still(on) { sm.visible = wake.visible = !on; const s = waterMat.uniforms.sun.value; if (on) s.set(0, -1, 0); else s.set(.45, .62, -.4).normalize(); },
+      still(on) { sm.visible = wake.visible = !on; if (on) waterMat.uniforms.s.value.forEach(v => v.w = 0); const s = waterMat.uniforms.sun.value; if (on) s.set(0, -1, 0); else s.set(.45, .62, -.4).normalize(); },
       resetWake() { trail.length = 0; },
       update(b, t, dt, cam) {
         sky.position.set(cam.x, 0, cam.z); water.position.set(b.x, 0, -b.y);
         const wd = b.windDir + b.shift, dx = -Math.sin(wd), dz = Math.cos(wd);
-        waterMat.uniforms.t.value = t; waterMat.uniforms.w.value.set(-Math.sin(b.windDir), Math.cos(b.windDir)); waterMat.uniforms.k.value = .55 + b.windSpeed * .09 * (b.wild ? b.gust * b.gust : 1);
+        waterMat.uniforms.t.value = t; waterMat.uniforms.w.value.set(-Math.sin(b.windDir), Math.cos(b.windDir)); waterMat.uniforms.k.value = .55 + b.windSpeed * .09 * (b.wild && !b.plamy ? b.gust * b.gust : 1);
+        const plamy = Sim.szkwaly(b.plamy, b.air ? b.air.t : b.t).map(p => [p, Math.hypot(p[0] - cam.x, p[1] + cam.z) - p[2]]).sort((p, q) => p[1] - q[1]); waterMat.uniforms.s.value.forEach((v, i) => plamy[i] ? v.set(plamy[i][0][0], -plamy[i][0][1], plamy[i][0][2], plamy[i][0][3]) : v.set(0, 0, 1, 0));
         sun.target.position.set(b.x, 1, -b.y); sun.position.set(b.x + 6.5, 10, -b.y - 6);
         pts.forEach((q, i) => {
           q[0] += dx * b.windSpeed * q[2] * dt; q[1] += dz * b.windSpeed * q[2] * dt;
