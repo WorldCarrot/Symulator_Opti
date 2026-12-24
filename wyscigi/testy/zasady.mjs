@@ -1,6 +1,6 @@
 // Sprawdza zasady lobby: node wyscigi/testy/zasady.mjs [ADRES]
 import assert from 'node:assert/strict';
-const A = process.argv[2] || 'http://localhost:8787', czekaj = ms => new Promise(r => setTimeout(r, ms));
+const A = process.argv[2] || 'http://localhost:8787', zwloka = A.includes('localhost') ? 1 : 8, czekaj = ms => new Promise(r => setTimeout(r, ms * zwloka));   // przez internet odpowiedź idzie dłużej
 const { kod, klucz } = await (await fetch(A + '/api/pokoj', { method: 'POST' })).json();
 const gniazdo = async (k = kod) => { const ws = new WebSocket(`${A.replace('http', 'ws')}/api/pokoj/${k}`), o = { ws, m: [], w: x => ws.send(typeof x === 'string' ? x : JSON.stringify(x)) }; ws.onmessage = e => o.m.push(JSON.parse(e.data)); ws.onclose = e => o.kod = e.code; await new Promise(r => { ws.onopen = r; ws.onerror = r; }); await czekaj(60); o.stan = () => o.m.filter(x => x.k === 'stan').at(-1); o.blad = () => o.m.filter(x => x.k === 'blad').at(-1)?.b; return o; };
 const zly = await gniazdo('ZZZZZ'); assert.equal(zly.m[0]?.kod, 4004, 'nieistniejący pokój');

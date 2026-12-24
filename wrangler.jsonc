@@ -8,5 +8,7 @@
   "assets": { "directory": "wyscigi/gra", "binding": "PLIKI" },
   "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }] },
   "exports": { "Pokoj": { "type": "durable-object", "storage": "sqlite" } },
+  // wersja podglądowa każdej zmiany przed dodaniem do main; ma własne, oddzielne pokoje
+  "previews": { "durable_objects": { "bindings": [{ "name": "POKOJE", "class_name": "Pokoj" }] } },
   "observability": { "enabled": true }
 }
