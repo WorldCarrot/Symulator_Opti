@@ -8,6 +8,9 @@ const MAX = 20, NUMERY = 24, PSEUDONIMY = 40, ODLICZANIE = 8000, PACZKA = 200, W
 const losowe = n => crypto.getRandomValues(new Uint32Array(n));
 const klucz = () => [...losowe(4)].map(x => x.toString(36)).join('');
 const skrot = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+// własna trasa trenera: miejsce startu i od 1 do 10 boi, w metrach, w granicach mapy
+const punkt = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && p[0] >= -290 && p[0] <= 200 && p[1] >= -118 && p[1] <= 128;
+const wlasna = w => w && punkt(w.boat) && Array.isArray(w.marks) && calkowita(w.marks.length, 1, 10) && w.marks.every(punkt) ? { boat: w.boat, marks: w.marks } : null;
 const calkowita = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
 
 export default {
@@ -84,7 +87,7 @@ export class Pokoj extends DurableObject {
   // to, co widzą wszyscy; „za” to milisekundy do startu (ujemne = wyścig trwa)
   obraz(bez) {
     const s = this.stan, tu = new Set(this.ctx.getWebSockets().filter(w => w !== bez && w.readyState === 1).map(w => w.deserializeAttachment()?.nr));
-    return JSON.stringify({ k: 'stan', faza: s.faza, trasa: s.trasa, wiatr: s.wiatr, kreci: s.kreci, max: MAX, zamkniete: !!s.zamkniete,
+    return JSON.stringify({ k: 'stan', faza: s.faza, trasa: s.trasa, wlasna: s.wlasna, wiatr: s.wiatr, kreci: s.kreci, max: MAX, zamkniete: !!s.zamkniete,
       gracze: Object.entries(s.gracze).map(([nr, g]) => ({ nr: +nr, tu: tu.has(+nr), ps: g.ps, bot: g.bot || undefined })),
       kto: s.kto || {}, nrStartu: s.nrStartu, ziarno: s.ziarno, za: s.faza === 'wyscig' ? s.start - Date.now() : 0, miejsca: s.miejsca, wyniki: s.wyniki });
   }
@@ -131,7 +134,8 @@ export class Pokoj extends DurableObject {
     }
     if (!kto.trener) return;                                 // dalej tylko trener
     if (m.k === 'ust' && s.faza === 'lobby') {
-      if (TRASY.includes(m.trasa)) s.trasa = m.trasa;
+      s.wlasna = wlasna(m.wlasna) || s.wlasna;
+      if (TRASY.includes(m.trasa) || m.trasa === 'wlasna' && s.wlasna) s.trasa = m.trasa;
       if (calkowita(m.wiatr, 0, 2)) s.wiatr = m.wiatr;
       if (typeof m.kreci === 'boolean') s.kreci = m.kreci;
       if (typeof m.zamkniete === 'boolean') s.zamkniete = m.zamkniete;

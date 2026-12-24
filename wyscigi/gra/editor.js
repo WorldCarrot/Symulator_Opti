@@ -39,7 +39,7 @@ window.Editor = (function () {
   $('esvg').addEventListener('click', e => {
     if (moved || e.target.closest('[data-i]')) return;
     const p = at(e), bad = course.marks.length >= MAX ? `Trasa może mieć najwyżej ${MAX} boi.` : why(p, -1); if (bad) return say(bad, 1);
-    keepOld(); course.marks.push(p); sel = null; say(course.marks.length === 1 ? 'Dobrze! Dodaj następne boje albo naciśnij Dalej.' : HELP); draw();
+    keepOld(); course.marks.push(p); sel = null; say(course.marks.length === 1 ? 'Dobrze! Dodaj następne boje albo naciśnij ' + $('ego').textContent + '.' : HELP); draw();
   });
   $('eundo').onclick = () => { if (old.length) course = old.pop(); sel = null; say(HELP); draw(); };
   $('edel').onclick = () => { keepOld(); course.marks.splice(sel, 1); sel = null; draw(); };

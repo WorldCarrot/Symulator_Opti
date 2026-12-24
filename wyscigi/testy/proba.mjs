@@ -8,7 +8,7 @@ let stan; const trener = Lacze.polacz(adres, kod, () => ({ k: 'trener', klucz })
 const boty = Array.from({ length: +ile }, (_, i) => Boty.bot(adres, kod, i + 1));
 const suma = k => boty.reduce((a, b) => a + b.licz[k], 0);
 while (stan?.gracze.filter(g => g.tu).length !== +ile) await czekaj(100);
-console.log('W lobby:', stan.gracze.length); trener.wyslij({ k: 'ust', trasa, wiatr: 1, kreci: true }); await czekaj(300);
+console.log('W lobby:', stan.gracze.length); trener.wyslij({ k: 'ust', trasa, wlasna: { boat: [-60, 20], marks: [[0, 40], [60, 10], [20, -30], [-50, -10]] }, wiatr: 1, kreci: true }); await czekaj(300);
 for (let n = 1; n <= +wyscigi; n++) {
   const przed = suma('wyslane'), t = Date.now(); trener.wyslij({ k: 'start' }); while (stan.faza !== 'wyscig') await czekaj(50);
   while (stan.wyniki.length < +ile && Date.now() - t < 15 * 60e3) await czekaj(500);
