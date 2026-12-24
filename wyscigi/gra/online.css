@@ -11,6 +11,10 @@
 .numery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%}
 .numery button{font-size:22px;font-weight:700;min-height:52px;padding:0}
 .numery button:disabled{background:#0b6b7c;color:#7fb6c0;cursor:default}
+.numery .moja,.pseudonimy .moja{background:var(--sun)}
+.pseudonimy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.pseudonimy button{font-weight:700;padding:4px}
+.pseudonimy button:disabled{background:#0b6b7c;color:#7fb6c0;cursor:default}
 .gracze{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 #online .gracze li{min-width:46px;padding:6px 8px;text-align:center;background:#fff;color:var(--ink);border-radius:12px;font-weight:700;font-size:20px}
 #online .gracze .ja{background:var(--sun)}
@@ -23,6 +27,8 @@
 .wyniki .ja{background:var(--sun)}
 
 /* trener */
+#fzaloz{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+#haslo{font:inherit;font-size:20px;height:54px;padding:0 14px;border:2px solid var(--lake);border-radius:12px;color:var(--ink);background:#fff;width:min(280px,100%)}
 body.trener{overflow:auto;background:#eaf5f6;user-select:auto;-webkit-user-select:auto}
 .trener header{background:var(--lake);color:#fff;padding:14px clamp(16px,4vw,40px)}
 .trener header h1{font-size:32px}
