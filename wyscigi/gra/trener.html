@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Trener: wspólny wyścig</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="ikona-512.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="online.css">
+</head>
+<body class="trener">
+<header><h1>Panel trenera</h1></header>
+<main>
+  <p id="info" role="status"></p>
+  <section id="zaloz"><p>Załóż wyścig, a potem wyślij dzieciom link albo podaj kod.</p><p><button id="bzaloz" class="glowny">Załóż wyścig</button></p></section>
+  <section id="zaproszenie" hidden><strong id="tkod"></strong><div><p>Link dla dzieci:</p><code id="tlink"></code></div><button id="bkopia">Kopiuj link</button></section>
+  <section id="lobby" hidden>
+    <div class="ustawienia">
+      <fieldset id="utrasa"><legend>Trasa</legend></fieldset>
+      <fieldset id="uwiatr"><legend>Siła wiatru</legend></fieldset>
+      <fieldset id="ukreci"><legend>Kierunek wiatru</legend></fieldset>
+    </div>
+    <h2 id="ile" style="margin-top:22px"></h2>
+    <ul id="lista"></ul>
+    <div class="akcje"><button id="bstart" class="glowny">Start</button><button id="bboty">Dodaj łódki programu</button><button id="bnowy">Nowy kod</button></div>
+  </section>
+  <section id="wyscig" hidden>
+    <canvas id="plansza" width="1470" height="738" aria-label="Mapa wyścigu z góry"></canvas>
+    <div><p id="zegar"></p><ol class="wyniki" id="wyniki"></ol><p id="nawodzie"></p><p style="margin-top:14px"><button id="bkoniec">Zakończ i wróć do lobby</button></p></div>
+  </section>
+</main>
+<script src="sim.js"></script>
+<script src="lacze.js"></script>
+<script src="boty.js"></script>
+<script src="trener.js"></script>
+</body>
+</html>

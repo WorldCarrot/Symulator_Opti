@@ -1,0 +1,21 @@
+// Sprawdza zasady lobby: node wyscigi/testy/zasady.mjs [ADRES]
+import assert from 'node:assert/strict';
+const A = process.argv[2] || 'http://localhost:8787', czekaj = ms => new Promise(r => setTimeout(r, ms));
+const { kod, klucz } = await (await fetch(A + '/api/pokoj', { method: 'POST' })).json();
+const gniazdo = async (k = kod) => { const ws = new WebSocket(`${A.replace('http', 'ws')}/api/pokoj/${k}`), o = { ws, m: [], w: x => ws.send(typeof x === 'string' ? x : JSON.stringify(x)) }; ws.onmessage = e => o.m.push(JSON.parse(e.data)); ws.onclose = e => o.kod = e.code; await new Promise(r => { ws.onopen = r; ws.onerror = r; }); await czekaj(60); o.stan = () => o.m.filter(x => x.k === 'stan').at(-1); o.blad = () => o.m.filter(x => x.k === 'blad').at(-1)?.b; return o; };
+const zly = await gniazdo('ZZZZZ'); assert.equal(zly.m[0]?.kod, 4004, 'nieistniejący pokój');
+const g = []; for (let i = 1; i <= 20; i++) { const x = await gniazdo(); x.w({ k: 'wejdz', nr: i }); g.push(x); } await czekaj(200);
+const n = await gniazdo(); assert.equal(n.stan().gracze.length, 20);
+n.w({ k: 'wejdz', nr: 21 }); await czekaj(80); assert.equal(n.blad(), 'pelno', 'dwudziesta pierwsza łódka');
+n.w({ k: 'wejdz', nr: 5 }); await czekaj(80); assert.equal(n.blad(), 'zajety');
+for (const x of ['{', '[]', 'null', '5', { k: 'wejdz', nr: 99 }, { k: 'wejdz', nr: '1' }, { k: 'p', p: [1] }, { k: 'x'.repeat(500) }]) n.w(x);
+n.w({ k: 'start' }); n.w({ k: 'usun', nr: 1 }); n.w({ k: 'trener', klucz: 'zgaduję' }); await czekaj(100);
+assert.equal(n.blad(), 'klucz'); assert.equal(n.stan().faza, 'lobby', 'gracz nie może wystartować wyścigu'); assert.equal(n.stan().gracze.length, 20);
+assert.ok(!JSON.stringify(n.m).includes(klucz) && !JSON.stringify(n.m).includes('zeton'), 'klucz trenera i żetony nie wychodzą do innych');
+const t = await gniazdo(); t.w({ k: 'trener', klucz }); t.w({ k: 'usun', nr: 20 }); await czekaj(100); assert.equal(g[19].kod, 4003); assert.equal(t.stan().gracze.length, 19);
+const zeton = g[0].m.find(x => x.k === 'jestes').zeton; t.w({ k: 'start' }); await czekaj(100); assert.equal(t.stan().faza, 'wyscig'); assert.equal(Object.keys(t.stan().miejsca).length, 19);
+n.w({ k: 'wejdz', nr: 20 }); g[1].w({ k: 'meta', nrStartu: 1 }); await czekaj(100); assert.equal(n.blad(), 'trwa'); assert.equal(t.stan().wyniki.length, 0, 'meta przed startem się nie liczy');
+g[0].ws.close(); await czekaj(100); assert.equal(t.stan().gracze.find(x => x.nr === 1).tu, false);
+const p = await gniazdo(); p.w({ k: 'wejdz', nr: 1, zeton }); await czekaj(100); assert.equal(t.stan().gracze.find(x => x.nr === 1).tu, true, 'powrót po zerwaniu'); assert.equal(1 in p.stan().miejsca, true);
+for (let i = 0; i < 80; i++) try { n.w({ k: 'p', p: [] }); } catch {} await czekaj(200); assert.equal(n.kod, 4008, 'zalew wiadomości');
+t.w({ k: 'koniec' }); await czekaj(100); assert.equal(t.stan().faza, 'lobby'); console.log('Wszystkie zasady działają.'); process.exit(0);

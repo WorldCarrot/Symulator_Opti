@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Opti Game: wspólny wyścig</title>
+<meta name="description" content="Symulator żeglowania na Optimiście dla dzieci. Gra 3D w przeglądarce.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikona-512.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Opti Game">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="online.css">
+</head>
+<body class="menu">
+<canvas id="scene" aria-label="Widok na Optimista i rzekę"></canvas>
+
+<main id="menu">
+  <h1>Opti Game</h1>
+  <div id="online"></div>
+  <div id="solo" hidden>
+  <p id="lead">Chwyć rumpel, ustaw żagiel do wiatru i opłyń boje.</p>
+  <div id="pick">
+    <div id="levels"></div>
+    <div class="opts">
+      <fieldset id="wind"><legend>Siła wiatru</legend></fieldset>
+      <fieldset id="way" aria-describedby="wabout"><legend>Kierunek wiatru</legend></fieldset>
+      <p id="wabout"></p>
+      <fieldset id="boatnr"><legend>Numer łódki</legend><button id="nrdown" aria-label="Poprzedni numer">−</button><select id="nr" aria-label="Numer łódki od 1 do 24"></select><button id="nrup" aria-label="Następny numer">+</button></fieldset>
+    </div>
+  </div>
+  <div id="setup" hidden>
+    <h2 id="sname"></h2>
+    <p>Co ma być widoczne w czasie pływania?</p>
+    <div id="shows"></div>
+    <fieldset id="views"><legend>Widok</legend></fieldset>
+    <div class="go"><button id="bgo">Start</button><button id="bback">Wróć do tras</button></div>
+    <p id="iphone" hidden>Na iPhonie pełny ekran działa z ikony: w Safari wybierz Udostępnij, a potem „Do ekranu początkowego”.</p>
+  </div>
+  </div>
+  <p id="loading" role="status">Wczytuję przystań…</p>
+</main>
+
+<div id="hud" hidden>
+  <div id="blow" role="img" aria-label="Czerwona strzałka pokazuje, skąd i dokąd wieje wiatr">
+    <svg id="barrow" viewBox="0 0 150 84"><path d="M8 28H82V8L142 42L82 76V56H8L22 42Z" fill="#e2001a" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/></svg>
+    <b id="bword">Wiatr</b>
+  </div>
+  <section id="task">
+    <b id="tname"></b><span id="tgoal"></span><span id="ttime"></span>
+  </section>
+  <button id="bpause" aria-label="Przerwa"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+  <section id="dial" aria-label="Wiatr i boje dookoła łódki">
+    <svg viewBox="-60 -60 120 120">
+      <circle r="58" fill="#fff"/><circle r="50" fill="#cdeef2"/>
+      <g id="world"><path id="nogo" fill="#e8402a" opacity=".28"/>
+        <g id="dots"></g>
+        <g id="warrow"><path d="M0-31L-8-47H-3V-57H3V-47H8Z" fill="#12343f"/></g></g>
+      <path d="M-6-15Q0-19 6-15Q11-2 8 13H-8Q-11-2-6-15Z" fill="#fff" stroke="#12343f" stroke-width="2"/>
+      <g id="dboom" transform="translate(0,-10)"><path d="M0 0V21" stroke="#e8402a" stroke-width="3.5" stroke-linecap="round"/></g>
+      <g id="dtill" transform="translate(0,13)"><path d="M0-10V9" stroke="#8a5423" stroke-width="3" stroke-linecap="round"/></g>
+    </svg>
+    <p><span id="wtext"></span><b id="speed"></b></p>
+  </section>
+  <p id="hint" role="status"></p>
+  <section id="tillerBox" role="slider" tabindex="0" aria-label="Rumpel" aria-valuemin="-60" aria-valuemax="60" aria-valuenow="0">
+    <svg viewBox="-110 -128 220 190">
+      <path d="M-92 14V-60Q-92-118-84-128H84Q92-118 92-60V14Z" fill="#f3e3c3"/>
+      <path d="M-92 14V-60Q-92-118-84-128M92 14V-60Q92-118 84-128" fill="none" stroke="#fff" stroke-width="9"/>
+      <path d="M-96 6H96V20H-96Z" fill="#fff"/><path d="M-96 17H96V21H-96Z" fill="#c5d3d3"/>
+      <path d="M-79-46A92 92 0 0 1 79-46" transform="translate(0,0)" fill="none" stroke="#c9ad7c" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <g id="stick">
+        <path d="M-5 14H5L3 58H-3Z" fill="#c8401f"/>
+        <path d="M-6 16V-84Q-6-92 0-92Q6-92 6-84V16Z" fill="#9a5f2a"/><path d="M-3 12V-84" stroke="#c98d50" stroke-width="3"/>
+        <circle cy="14" r="9" fill="#5d6b6e"/><circle cy="-86" r="21" fill="#ffc928" stroke="#12343f" stroke-width="4"/>
+        <path d="M-10-86H10M-10-86l5-5M-10-86l5 5M10-86l-5-5M10-86l-5 5" stroke="#12343f" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </section>
+  <section id="sheetBox">
+    <p>Luzuj</p>
+    <div id="sheet" role="slider" tabindex="0" aria-label="Szot" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+      <i id="good"></i><i id="rope"></i><i id="knob"></i>
+    </div>
+    <p id="pull">Wybierz</p>
+  </section>
+</div>
+
+<div id="odliczanie" role="status" hidden></div>
+<p id="polaczenie" role="status" hidden>Łączę ponownie…</p>
+
+<div id="editor" hidden role="dialog" aria-modal="true" aria-labelledby="etitle">
+  <div>
+    <h2 id="etitle">Własna trasa</h2>
+    <p id="ehelp" role="status"></p>
+    <div id="emap"><svg id="esvg" aria-label="Mapa akwenu"></svg></div>
+    <div id="ebar"><button id="ego">Dalej</button><button id="eundo">Cofnij</button><button id="edel">Usuń boję</button><button id="eclear">Wyczyść</button><button id="eback">Wróć do tras</button></div>
+  </div>
+</div>
+
+<div id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div><h2 id="ptitle"></h2><div id="pbody"></div><div id="pbtns"></div></div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="sim.js"></script>
+<script src="decals.js"></script>
+<script src="fleet.js"></script>
+<script src="world.js"></script>
+<script src="editor.js"></script>
+<script src="track.js"></script>
+<script src="game.js"></script>
+<script src="lacze.js"></script>
+<script src="flota.js"></script>
+<script src="online.js"></script>
+</body>
+</html>
